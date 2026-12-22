@@ -1,0 +1,1 @@
+"""ECHOINTEL backend application package."""
