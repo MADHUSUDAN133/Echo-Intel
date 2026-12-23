@@ -51,3 +51,15 @@ app.include_router(benchmarks.router, prefix=settings.api_prefix)
 
 if settings.media_storage_dir.exists():
     app.mount("/media", StaticFiles(directory=str(settings.media_storage_dir)), name="media")
+
+
+@app.get("/")
+def root():
+    return {
+        "service": "ECHOINTEL API",
+        "status": "running",
+        "frontend_url": "http://localhost:5173/",
+        "console_url": "http://localhost:5173/console",
+        "api_docs_url": "http://127.0.0.1:8000/docs",
+        "health_url": "http://127.0.0.1:8000/api/health",
+    }

@@ -59,9 +59,25 @@ body {
   overflow-x: hidden;
 }
 
+@keyframes echo-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-echo-marquee {
+  animation: echo-marquee 42s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-echo-marquee {
+    animation: none !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -10,10 +10,10 @@ interface BadgeProps {
 
 const toneClasses: Record<BadgeTone, string> = {
   neutral: "bg-bg-elevated text-text-secondary border-border-strong",
-  cyan: "bg-[#dc2626]/15 text-[#ef4444] border-[#dc2626]/60",
-  amber: "bg-white/10 text-white border-white/40",
-  success: "bg-white text-black border-white font-bold",
-  danger: "bg-[#dc2626] text-white border-[#dc2626] font-bold",
+  cyan: "bg-[#22d3ee]/15 text-[#22d3ee] border-[#22d3ee]/45",
+  amber: "bg-[#f59e0b]/15 text-[#fbbf24] border-[#f59e0b]/45",
+  success: "bg-[#10b981]/15 text-[#34d399] border-[#10b981]/45",
+  danger: "bg-[#dc2626]/20 text-[#ef4444] border-[#dc2626]/65",
 };
 
 export const Badge: React.FC<BadgeProps> = ({ children, tone = "neutral", className = "" }) => {
