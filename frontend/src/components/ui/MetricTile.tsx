@@ -9,17 +9,17 @@ interface MetricTileProps {
 
 const accentText: Record<NonNullable<MetricTileProps["accent"]>, string> = {
   default: "text-white",
-  cyan: "text-[#ef4444]",
-  amber: "text-white",
-  success: "text-white",
+  cyan: "text-[#22d3ee]",
+  amber: "text-[#fbbf24]",
+  success: "text-[#34d399]",
   danger: "text-[#ef4444]",
 };
 
 const accentBorder: Record<NonNullable<MetricTileProps["accent"]>, string> = {
-  default: "border-t-white/40",
-  cyan: "border-t-[#dc2626]",
-  amber: "border-t-white",
-  success: "border-t-white",
+  default: "border-t-white/45",
+  cyan: "border-t-[#22d3ee]",
+  amber: "border-t-[#f59e0b]",
+  success: "border-t-[#10b981]",
   danger: "border-t-[#dc2626]",
 };
 
