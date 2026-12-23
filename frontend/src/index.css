@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #000000;
+  --bg-secondary: #080808;
+  --bg-surface: #111111;
+  --bg-elevated: #1a1a1a;
+  --border-subtle: #262626;
+  --border-strong: #454545;
+  --accent-cyan: #dc2626;
+  --accent-cyan-dim: rgba(220, 38, 38, 0.16);
+  --accent-amber: #e5e5e5;
+  --accent-amber-dim: rgba(255, 255, 255, 0.1);
+  --status-success: #ffffff;
+  --status-danger: #ef4444;
+  --status-warning: #d4d4d4;
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d4;
+  --text-muted: #8c8c8c;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+}
+
+body,
+button,
+input,
+select,
+textarea,
+code,
+pre,
+table,
+svg text {
+  font-family: "Lora", Georgia, "Times New Roman", serif !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-transform: uppercase !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.font-mono-data {
+  font-family: "Lora", Georgia, "Times New Roman", serif !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Monochrome tactical cybersecurity grid */
+.forensic-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Monochrome dossier frame with crisp top hairline */
+.cyber-dossier {
+  position: relative;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(180deg, rgba(17, 17, 17, 0.98) 0%, rgba(5, 5, 5, 0.99) 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+/* React Flow monochrome + red contrast theme */
+.react-flow__controls button {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-primary) !important;
+}
+.react-flow__controls button:hover {
+  background-color: var(--bg-elevated) !important;
+}
+.react-flow__attribution {
+  display: none !important;
+}
