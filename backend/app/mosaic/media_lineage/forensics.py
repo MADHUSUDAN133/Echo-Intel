@@ -342,6 +342,12 @@ def compare_media_lineage(asset_a: Dict[str, Any], asset_b: Dict[str, Any]) -> D
             if s is not None and s > best_frame_sim:
                 best_frame_sim = s
 
+    # Acoustic lineage check when both assets are audio clips
+    both_audio = asset_a.get("media_type") == "audio" and asset_b.get("media_type") == "audio"
+    fp_a = asset_a.get("audio_fingerprint")
+    fp_b = asset_b.get("audio_fingerprint")
+    audio_fp_match = bool(both_audio and fp_a and fp_b and fp_a == fp_b)
+
     signals = [
         s
         for s in [
@@ -355,22 +361,32 @@ def compare_media_lineage(asset_a: Dict[str, Any], asset_b: Dict[str, Any]) -> D
         hash_score = float(max(signals) * 0.65 + (sum(signals) / len(signals)) * 0.35)
         # Blend structural hash similarity with spatial descriptor (weight structural hashes higher)
         combined = round(hash_score * 0.75 + vec_sim * 0.25, 4) if vec_sim > 0 else round(hash_score, 4)
+    elif both_audio and audio_fp_match:
+        combined = round(max(vec_sim, 0.9), 4)
     else:
         combined = round(vec_sim, 4)
 
     # Guard against matching completely different scenes purely on global sky/background brightness
-    structural_ok = (phash_sim is not None and phash_sim >= 0.68) or (best_frame_sim >= 0.68) or (
-        asset_a.get("sha256") == asset_b.get("sha256")
+    structural_ok = (
+        (phash_sim is not None and phash_sim >= 0.68)
+        or (best_frame_sim >= 0.68)
+        or audio_fp_match
+        or (both_audio and vec_sim >= 0.86)
+        or (asset_a.get("sha256") == asset_b.get("sha256"))
     )
 
     reasons: List[str] = []
     if asset_a.get("sha256") == asset_b.get("sha256"):
         reasons.append("Exact cryptographic SHA-256 match.")
+    if audio_fp_match:
+        reasons.append("Matching quantized acoustic MFCC fingerprint across audio variants.")
+    elif both_audio and vec_sim >= 0.86:
+        reasons.append(f"High acoustic MFCC cosine similarity {vec_sim:.2f} across audio assets.")
     if phash_sim is not None and phash_sim >= 0.72:
         reasons.append(f"Perceptual hash similarity {phash_sim:.2f} survives resizing/compression.")
     if best_frame_sim >= 0.72:
         reasons.append(f"Video keyframe overlap score {best_frame_sim:.2f}.")
-    if vec_sim >= 0.85:
+    if not both_audio and vec_sim >= 0.85:
         reasons.append(f"Spatial visual descriptor cosine similarity {vec_sim:.2f}.")
     if not reasons:
         reasons.append("Low visual similarity; no strong media lineage detected.")
