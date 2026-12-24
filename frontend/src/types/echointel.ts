@@ -113,6 +113,31 @@ export interface Verdict {
   created_at: string;
 }
 
+export interface ScenarioCatalogItem {
+  scenario_id: string;
+  scenario_family: string | null;
+  ground_truth_label: string | null;
+  event_count: number;
+  feed_types: string[];
+  content_types: string[];
+  is_synthetic: boolean;
+}
+
+export interface ScenarioCatalogResponse {
+  seed: number;
+  synthetic: boolean;
+  scenarios: ScenarioCatalogItem[];
+}
+
+export interface IncidentExportBundle {
+  schema_version: string;
+  exported_at_utc: string;
+  provenance_notice: string;
+  detail: IncidentDetail;
+  timeline: IncidentTimeline;
+  graph: IncidentGraph;
+}
+
 export interface ReviewerDecision {
   id: string;
   incident_id: string;

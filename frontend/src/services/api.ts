@@ -5,12 +5,14 @@ import type {
   FeedEvent,
   Incident,
   IncidentDetail,
+  IncidentExportBundle,
   IncidentGraph,
   IncidentTimeline,
   Investigation,
   InvestigationAction,
   ModelStatusItem,
   ReviewerDecision,
+  ScenarioCatalogResponse,
   SystemHealth,
   SystemMetrics,
   Verdict,
@@ -40,6 +42,7 @@ export const echoApi = {
   getMetrics: () => request<SystemMetrics>("/metrics"),
 
   getFeeds: () => request<Feed[]>("/feeds"),
+  getScenarios: (seed = 202701) => request<ScenarioCatalogResponse>(`/feeds/scenarios?seed=${seed}`),
   getFeedsStatus: () =>
     request<{ monitoring_active: boolean; total_feeds: number; total_events_ingested: number; feeds: Feed[] }>(
       "/feeds/status"
@@ -80,6 +83,8 @@ export const echoApi = {
   getIncidentTimeline: (incidentId: string) => request<IncidentTimeline>(`/incidents/${incidentId}/timeline`),
   getIncidentEvidence: (incidentId: string) => request<EvidenceItem[]>(`/incidents/${incidentId}/evidence`),
   getIncidentVerdict: (incidentId: string) => request<Verdict>(`/incidents/${incidentId}/verdict`),
+  exportIncidentDossier: (incidentId: string) =>
+    request<IncidentExportBundle>(`/incidents/${incidentId}/export`),
 
   getReviewQueue: () =>
     request<{
