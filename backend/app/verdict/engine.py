@@ -165,3 +165,23 @@ def synthesize_incident_verdict(
         "priority_breakdown": priority_breakdown,
         "explanation": explanation,
     }
+
+
+def summarize_evidence_ledger(evidences: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Summarize evidence directions and enforce null uncalibrated reliability counts."""
+    directions = {"SUPPORTS": 0, "CONTRADICTS": 0, "NEUTRAL": 0, "UNKNOWN": 0}
+    uncalibrated_count = 0
+    tools_used: set[str] = set()
+    for ev in evidences:
+        direction = str(ev.get("evidence_direction") or "UNKNOWN")
+        directions[direction if direction in directions else "UNKNOWN"] += 1
+        if ev.get("reliability") is None:
+            uncalibrated_count += 1
+        if ev.get("tool_name"):
+            tools_used.add(str(ev["tool_name"]))
+    return {
+        "total_items": len(evidences),
+        "directions": directions,
+        "uncalibrated_reliability_count": uncalibrated_count,
+        "distinct_tools": sorted(tools_used),
+    }
