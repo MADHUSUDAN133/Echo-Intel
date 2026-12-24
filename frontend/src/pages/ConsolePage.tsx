@@ -5,6 +5,7 @@ import {
   BarChart3,
   Clock,
   Cpu,
+  Download,
   FileCheck2,
   GitBranch,
   Home,
@@ -101,6 +102,8 @@ export const ConsolePage: React.FC = () => {
   const [rerunningEventId, setRerunningEventId] = useState<string | null>(null);
 
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [incidentQuery, setIncidentQuery] = useState<string>("");
+  const [exportingDossier, setExportingDossier] = useState<boolean>(false);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [incidentDetail, setIncidentDetail] = useState<IncidentDetail | null>(null);
   const [incidentGraph, setIncidentGraph] = useState<IncidentGraph | null>(null);
@@ -282,6 +285,36 @@ export const ConsolePage: React.FC = () => {
     return incidentDetail.evidences.filter((x) => x.evidence_direction === evidenceFilter);
   }, [incidentDetail, evidenceFilter]);
 
+  const filteredIncidents = useMemo(() => {
+    const q = incidentQuery.trim().toLowerCase();
+    if (!q) return incidents;
+    return incidents.filter(
+      (inc) =>
+        inc.incident_code.toLowerCase().includes(q) ||
+        inc.title.toLowerCase().includes(q) ||
+        inc.review_queue.toLowerCase().includes(q) ||
+        (inc.scenario_family ?? "").toLowerCase().includes(q)
+    );
+  }, [incidents, incidentQuery]);
+
+  const handleExportDossier = async (incidentId: string, code: string) => {
+    setExportingDossier(true);
+    try {
+      const bundle = await echoApi.exportIncidentDossier(incidentId);
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${code.toLowerCase()}-audit-dossier.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to export audit dossier");
+    } finally {
+      setExportingDossier(false);
+    }
+  };
+
   const incidentMediaAssets = useMemo(() => {
     if (!incidentDetail) return [];
     return incidentDetail.events.flatMap((ev) =>
@@ -314,6 +347,22 @@ export const ConsolePage: React.FC = () => {
           </select>
         </div>
         <div className="flex flex-wrap gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-text-muted" />
+            <input
+              type="text"
+              value={incidentQuery}
+              onChange={(e) => setIncidentQuery(e.target.value)}
+              placeholder="Search code, title, or queue..."
+              aria-label="Filter incidents"
+              className="rounded border border-border-subtle bg-bg-primary pl-8 pr-3 py-1 text-xs text-white focus:border-[#dc2626] focus:outline-none"
+            />
+          </div>
+          {incidentQuery && (
+            <Button variant="ghost" size="sm" onClick={() => setIncidentQuery("")}>
+              CLEAR
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => switchTab("incidents")}>
             INCIDENT DOSSIER
           </Button>
@@ -328,7 +377,7 @@ export const ConsolePage: React.FC = () => {
 
       {/* Quick Clickable Incident Cards */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        {incidents.map((inc) => {
+        {filteredIncidents.map((inc) => {
           const isActive = inc.id === selectedIncidentId;
           return (
             <button
@@ -852,9 +901,25 @@ export const ConsolePage: React.FC = () => {
                           <Panel
                             header={`${incidentDetail.incident.incident_code} — ${incidentDetail.incident.title}`}
                             actions={
-                              <Badge tone={incidentDetail.incident.is_synthetic ? "amber" : "cyan"}>
-                                {incidentDetail.incident.is_synthetic ? "SYNTHETIC SCENARIO" : "SANDBOX"}
-                              </Badge>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge tone={incidentDetail.incident.is_synthetic ? "amber" : "cyan"}>
+                                  {incidentDetail.incident.is_synthetic ? "SYNTHETIC SCENARIO" : "SANDBOX"}
+                                </Badge>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={exportingDossier}
+                                  onClick={() =>
+                                    handleExportDossier(
+                                      incidentDetail.incident.id,
+                                      incidentDetail.incident.incident_code
+                                    )
+                                  }
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  {exportingDossier ? "EXPORTING..." : "EXPORT JSON DOSSIER"}
+                                </Button>
+                              </div>
                             }
                           >
                             <p className="text-sm leading-relaxed text-text-secondary">
