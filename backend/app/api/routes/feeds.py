@@ -140,6 +140,43 @@ def feeds_status(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/feeds/scenarios")
+def list_synthetic_scenarios(seed: int = Query(default=202701)):
+    """List deterministic synthetic scenario families available for reproducible ingestion."""
+    events = generate_scenario_events(seed=seed)
+    grouped: dict[str, dict] = {}
+    for ev in events:
+        sid = ev.scenario_id or "UNGROUPED"
+        entry = grouped.setdefault(
+            sid,
+            {
+                "scenario_id": sid,
+                "scenario_family": ev.metadata.get("scenario_family"),
+                "ground_truth_label": ev.ground_truth_label,
+                "event_count": 0,
+                "feed_types": set(),
+                "content_types": set(),
+                "is_synthetic": ev.is_synthetic,
+            },
+        )
+        entry["event_count"] += 1
+        entry["feed_types"].add(ev.feed_type)
+        entry["content_types"].add(ev.content_type)
+
+    return {
+        "seed": seed,
+        "synthetic": True,
+        "scenarios": [
+            {
+                **{k: v for k, v in item.items() if k not in {"feed_types", "content_types"}},
+                "feed_types": sorted(item["feed_types"]),
+                "content_types": sorted(item["content_types"]),
+            }
+            for item in grouped.values()
+        ],
+    }
+
+
 @router.get("/events", response_model=List[EventOut])
 def list_events(
     feed_type: Optional[str] = Query(default=None),

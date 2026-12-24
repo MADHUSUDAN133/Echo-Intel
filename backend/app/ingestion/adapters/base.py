@@ -101,13 +101,29 @@ class OrganizerSandboxAdapter(BaseFeedAdapter):
     def __init__(self, feed_items: Optional[List[Dict[str, Any]]] = None) -> None:
         self._items = feed_items or []
 
+    def validate_batch(
+        self, raw_items: List[Dict[str, Any]]
+    ) -> tuple[List[NormalizedFeedEvent], List[Dict[str, Any]]]:
+        """Validate organizer-supplied event payloads individually without failing the whole batch."""
+        valid: List[NormalizedFeedEvent] = []
+        errors: List[Dict[str, Any]] = []
+        for idx, item in enumerate(raw_items):
+            try:
+                normalized = NormalizedFeedEvent(**item)
+                valid.append(normalized)
+            except Exception as exc:
+                errors.append({"index": idx, "external_id": item.get("external_id"), "error": str(exc)})
+        return valid, errors
+
     def poll_events(self, limit: int = 20, seed: Optional[int] = None) -> List[NormalizedFeedEvent]:
-        return [NormalizedFeedEvent(**item) for item in self._items[:limit]]
+        valid, _ = self.validate_batch(self._items[:limit])
+        return valid
 
     def health_check(self) -> Dict[str, Any]:
         return {
             "adapter": self.adapter_name,
             "feed_type": self.feed_type,
             "status": "standby" if not self._items else "ready",
+            "queued_items": len(self._items),
             "synthetic": False,
         }
