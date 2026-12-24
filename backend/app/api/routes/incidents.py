@@ -180,3 +180,24 @@ def get_incident_verdict(incident_id: uuid.UUID, db: Session = Depends(get_db)):
     if not verdict:
         raise HTTPException(status_code=404, detail="Verdict not found for incident")
     return verdict
+
+
+@router.get("/incidents/{incident_id}/export")
+def export_incident_dossier(incident_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Export an auditable JSON dossier bundle containing provenance, timeline, graph, verdicts, and reviews."""
+    from datetime import datetime, timezone
+
+    detail = get_incident(incident_id, db)
+    graph = get_incident_graph(incident_id, db)
+    timeline = get_incident_timeline(incident_id, db)
+    return {
+        "schema_version": "echointel.dossier.v1",
+        "exported_at_utc": datetime.now(timezone.utc).isoformat(),
+        "provenance_notice": (
+            "Findings distinguish media authenticity from claim/context assessment; "
+            "earliest observed asset does not claim real-world origin."
+        ),
+        "detail": detail.model_dump(mode="json"),
+        "timeline": timeline.model_dump(mode="json"),
+        "graph": graph.model_dump(mode="json"),
+    }
