@@ -68,11 +68,14 @@ interface EvidenceGraphCanvasProps {
   heightClass?: string;
 }
 
+type EdgeFilterGroup = "ALL" | "SUPPORTS" | "CONTRADICTS" | "SIMILAR_TO" | "EXPRESSES";
+
 export const EvidenceGraphCanvas: React.FC<EvidenceGraphCanvasProps> = ({
   graph,
   heightClass = "h-[520px]",
 }) => {
   const [selectedNode, setSelectedNode] = useState<GraphNodeData | null>(null);
+  const [edgeFilter, setEdgeFilter] = useState<EdgeFilterGroup>("ALL");
 
   const { nodes, edges } = useMemo(() => {
     const columnBuckets: Record<number, GraphNodeData[]> = {};
@@ -110,50 +113,75 @@ export const EvidenceGraphCanvas: React.FC<EvidenceGraphCanvasProps> = ({
       xOffset += subCols * 265;
     }
 
-    const rfEdges: Edge[] = graph.edges.map((e) => {
-      const isContra = e.edge_type === "CONTRADICTS" || e.edge_type === "MUTATES";
-      const isSupport = e.edge_type === "SUPPORTS";
-      const isLineage = e.edge_type === "SIMILAR_TO";
-      const isExpr = e.edge_type === "EXPRESSES" || e.edge_type === "OBSERVED_BEFORE";
-      const stroke = isContra
-        ? "#ef4444"
-        : isSupport
-        ? "#10b981"
-        : isLineage
-        ? "#22d3ee"
-        : isExpr
-        ? "#f59e0b"
-        : "#94a3b8";
-      return {
-        id: e.id,
-        source: e.source,
-        target: e.target,
-        label: e.edge_type,
-        style: { stroke, strokeWidth: isContra || isSupport || isLineage ? 1.9 : 1.25 },
-        labelStyle: { fill: "#e5e5e5", fontSize: 10, fontFamily: '"Lora", Georgia, serif' },
-        labelBgStyle: { fill: "#050505", fillOpacity: 0.9 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
-      };
-    });
+    const rfEdges: Edge[] = graph.edges
+      .filter((e) => {
+        if (edgeFilter === "ALL") return true;
+        if (edgeFilter === "SUPPORTS") return e.edge_type === "SUPPORTS";
+        if (edgeFilter === "CONTRADICTS")
+          return e.edge_type === "CONTRADICTS" || e.edge_type === "MUTATES";
+        if (edgeFilter === "SIMILAR_TO") return e.edge_type === "SIMILAR_TO";
+        return e.edge_type === "EXPRESSES" || e.edge_type === "OBSERVED_BEFORE" || e.edge_type === "CONTAINS" || e.edge_type === "ASSOCIATED_WITH";
+      })
+      .map((e) => {
+        const isContra = e.edge_type === "CONTRADICTS" || e.edge_type === "MUTATES";
+        const isSupport = e.edge_type === "SUPPORTS";
+        const isLineage = e.edge_type === "SIMILAR_TO";
+        const isExpr = e.edge_type === "EXPRESSES" || e.edge_type === "OBSERVED_BEFORE";
+        const stroke = isContra
+          ? "#ef4444"
+          : isSupport
+          ? "#10b981"
+          : isLineage
+          ? "#22d3ee"
+          : isExpr
+          ? "#f59e0b"
+          : "#94a3b8";
+        return {
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          label: e.edge_type,
+          style: { stroke, strokeWidth: isContra || isSupport || isLineage ? 1.9 : 1.25 },
+          labelStyle: { fill: "#e5e5e5", fontSize: 10, fontFamily: '"Lora", Georgia, serif' },
+          labelBgStyle: { fill: "#050505", fillOpacity: 0.9 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
+        };
+      });
 
     return { nodes: rfNodes, edges: rfEdges };
-  }, [graph, selectedNode]);
+  }, [graph, selectedNode, edgeFilter]);
 
   return (
     <div className="space-y-3">
-      {/* Multi-Color Contrast Legend */}
-      <div className="flex flex-wrap items-center gap-4 rounded border border-border-subtle bg-bg-primary px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-text-secondary">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-[#10b981]" /> SUPPORTS / EVIDENCE
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-[#22d3ee]" /> SIMILAR_TO / MEDIA &amp; INCIDENT
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-[#f59e0b]" /> CLAIM / EXPRESSES
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-full bg-[#ef4444]" /> CONTRADICTS / MUTATION
+      {/* Interactive Multi-Color Contrast Legend & Edge Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-border-subtle bg-bg-primary px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-text-secondary">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "ALL", label: "ALL EDGES", dot: "bg-white" },
+              { id: "SUPPORTS", label: "SUPPORTS", dot: "bg-[#10b981]" },
+              { id: "SIMILAR_TO", label: "SIMILAR_TO", dot: "bg-[#22d3ee]" },
+              { id: "EXPRESSES", label: "STRUCTURAL / EXPRESSES", dot: "bg-[#f59e0b]" },
+              { id: "CONTRADICTS", label: "CONTRADICTS / MUTATES", dot: "bg-[#ef4444]" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setEdgeFilter(item.id)}
+              className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 transition-colors ${
+                edgeFilter === item.id
+                  ? "border-white bg-white/10 text-white"
+                  : "border-border-subtle text-text-muted hover:text-white"
+              }`}
+            >
+              <span className={`inline-block h-2 w-2 rounded-full ${item.dot}`} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[10px] text-text-muted">
+          {edges.length} / {graph.edges.length} EDGES VISIBLE
         </span>
       </div>
 
