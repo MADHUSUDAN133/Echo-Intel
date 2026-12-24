@@ -20,6 +20,14 @@ export const TimeMachineTimeline: React.FC<TimeMachineTimelineProps> = ({
   const leftEntry: TimelineEntry | undefined = entries[leftIdx];
   const rightEntry: TimelineEntry | undefined = entries[rightIdx];
 
+  const elapsedMinutesDelta = useMemo(() => {
+    if (!leftEntry || !rightEntry) return null;
+    const t1 = new Date(leftEntry.observed_timestamp).getTime();
+    const t2 = new Date(rightEntry.observed_timestamp).getTime();
+    const diffMin = Math.round((t2 - t1) / 60000);
+    return diffMin >= 0 ? `+${diffMin} min` : `${diffMin} min`;
+  }, [leftEntry, rightEntry]);
+
   const fieldComparison = useMemo(() => {
     if (!leftEntry || !rightEntry) return [];
     const c1 = leftEntry.claims[0];
@@ -168,6 +176,7 @@ export const TimeMachineTimeline: React.FC<TimeMachineTimelineProps> = ({
             </div>
             <span className="font-mono-data text-xs text-[#22d3ee]">
               {fieldComparison.filter((f) => f.changed).length} field(s) mutated
+              {elapsedMinutesDelta ? ` · Δ ${elapsedMinutesDelta} observed` : ""}
             </span>
           </div>
 
@@ -181,6 +190,15 @@ export const TimeMachineTimeline: React.FC<TimeMachineTimelineProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
+                <tr>
+                  <td className="py-2 pr-4 font-medium text-text-secondary">Observed Timestamp</td>
+                  <td className="py-2 pr-4 font-mono-data text-[#22d3ee]">
+                    {new Date(leftEntry.observed_timestamp).toISOString().replace("T", " ").slice(0, 19)} UTC
+                  </td>
+                  <td className="py-2 font-mono-data text-[#22d3ee]">
+                    {new Date(rightEntry.observed_timestamp).toISOString().replace("T", " ").slice(0, 19)} UTC
+                  </td>
+                </tr>
                 {fieldComparison.map((row) => (
                   <tr key={row.key} className={row.changed ? "bg-[#dc2626]/5" : ""}>
                     <td className="py-2 pr-4 font-medium text-text-secondary">{row.label}</td>
