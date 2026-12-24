@@ -44,6 +44,12 @@ def get_review_queue(db: Session = Depends(get_db)):
             "incident": IncidentOut.model_validate(inc).model_dump(),
             "verdict": VerdictOut.model_validate(latest_verdict).model_dump() if latest_verdict else None,
             "latest_review": ReviewerDecisionOut.model_validate(latest_review).model_dump() if latest_review else None,
+            "uncertainty_reasons": (
+                latest_verdict.uncertainty_reasons_json if latest_verdict else []
+            ),
+            "priority_breakdown": (
+                latest_verdict.priority_breakdown_json if latest_verdict else {}
+            ),
         }
         if latest_review is not None:
             reviewed.append(item)
@@ -59,6 +65,7 @@ def get_review_queue(db: Session = Depends(get_db)):
         "counts": {
             "high_evidence_concern": len(high_evidence),
             "high_uncertainty_concern": len(high_uncertainty),
+            "total_pending": len(high_evidence) + len(high_uncertainty),
             "reviewed": len(reviewed),
         },
     }
