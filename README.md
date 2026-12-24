@@ -59,17 +59,25 @@ docker compose up --build
 
 ## Running Tests & Benchmarks
 
-- **Backend Pytest**:
+- **Unified Verification Script (Windows)**:
+  ```powershell
+  .\scripts\run_checks.ps1
+  ```
+- **Backend Pytest** (`10` unit & integration tests across MOSAIC, verdict safeguards, sandbox ingestion, and dossier export):
   ```powershell
   cd backend
   .\.venv\Scripts\pytest.exe -v
   ```
-- **Frontend Vitest & TypeScript Build**:
+- **Frontend Vitest & TypeScript Build** (`5` UI tests + `tsc -b && vite build`):
   ```powershell
   cd frontend
   npm test
   npm run build
   ```
+- **Dossier Export & Scenario Catalog APIs**:
+  - `GET /api/feeds/scenarios`: Lists deterministic synthetic incident families and seeds.
+  - `GET /api/incidents/{incident_id}/export`: Exports an auditable JSON bundle (`echointel.dossier.v1`) containing incident detail, timeline provenance, React Flow graph, dual verdicts, and human reviews.
+- **Continuous Integration**: `.github/workflows/ci.yml` executes both backend `pytest` and frontend `vitest` + `vite build` on pushes and pull requests to `main`.
 - **Live Synthetic Benchmark & Ablation**:
   Trigger via `/console` -> **Benchmark** tab or `POST /api/benchmarks/run`. Reports are saved to `benchmark/reports/`.
 

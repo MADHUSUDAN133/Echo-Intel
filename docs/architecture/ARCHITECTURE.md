@@ -12,3 +12,6 @@
    - `execute_investigation_for_event` runs the compiled 7-node LangGraph workflow and records `MediaAsset`, `Claim`, `ClaimMutation`, `Evidence`, `GraphRelationship`, `InvestigationAction`, and `Verdict` rows atomically.
 4. **Hardware Safeguards (RTX 4050 6GB VRAM)**:
    - `HardwareManager` (`backend/app/core/hardware.py`) bounds GPU concurrency (`MAX_GPU_CONCURRENCY=1`), lazy-loads optional local models only when requested, and falls back deterministically to CPU/local algorithms when offline.
+5. **Auditable Export & Sandbox Batch Validation**:
+   - `OrganizerSandboxAdapter.validate_batch()` validates external JSON events item-by-item while reporting malformed records without failing intact items.
+   - `GET /api/incidents/{incident_id}/export` emits a provenance-preserving `echointel.dossier.v1` JSON archive combining timeline observations, claim mutations, graph links, dual verdicts, and human review decisions.
