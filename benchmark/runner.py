@@ -320,3 +320,18 @@ def list_saved_reports() -> List[Dict[str, Any]]:
         except Exception:
             continue
     return reports
+
+
+def get_report_by_id(report_id: str) -> Optional[Dict[str, Any]]:
+    """Fetch a single measured benchmark report safely without path traversal."""
+    import re
+
+    if not re.fullmatch(r"bench-[A-Za-z0-9_-]+", report_id):
+        return None
+    target = settings.report_storage_dir / f"{report_id}.json"
+    if not target.is_file():
+        return None
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except Exception:
+        return None
