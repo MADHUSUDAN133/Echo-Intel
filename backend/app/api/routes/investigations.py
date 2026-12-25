@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import select
@@ -19,6 +19,13 @@ from app.models.entities import Event, Investigation, InvestigationAction
 from app.services.investigation_service import execute_investigation_for_event
 
 router = APIRouter(tags=["investigations"])
+
+ALLOWED_INVESTIGATION_MODES = {
+    "adaptive_mosaic",
+    "fixed_multimodal",
+    "fixed_multiagent",
+    "single_detector",
+}
 
 
 def _bg_investigate(event_id: uuid.UUID, investigation_id: uuid.UUID, mode: str) -> None:
@@ -38,6 +45,11 @@ def trigger_investigation(
     db: Session = Depends(get_db),
 ):
     """Trigger a LangGraph investigation for a specific event (background by default)."""
+    if mode not in ALLOWED_INVESTIGATION_MODES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported investigation mode '{mode}'. Allowed: {sorted(ALLOWED_INVESTIGATION_MODES)}",
+        )
     ev = db.get(Event, event_id)
     if not ev:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -55,8 +67,15 @@ def trigger_investigation(
 
 
 @router.get("/investigations", response_model=List[InvestigationOut])
-def list_investigations(limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db)):
-    return db.scalars(select(Investigation).order_by(Investigation.started_at.desc()).limit(limit)).all()
+def list_investigations(
+    status: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    stmt = select(Investigation).order_by(Investigation.started_at.desc()).limit(limit)
+    if status:
+        stmt = stmt.where(Investigation.status == status)
+    return db.scalars(stmt).all()
 
 
 @router.get("/investigations/{investigation_id}", response_model=InvestigationOut)
