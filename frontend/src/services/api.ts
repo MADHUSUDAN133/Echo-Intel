@@ -104,6 +104,8 @@ export const echoApi = {
     }),
 
   getBenchmarkReports: () => request<{ reports: BenchmarkReport[] }>("/benchmarks/reports"),
+  getBenchmarkReport: (reportId: string) =>
+    request<BenchmarkReport>(`/benchmarks/reports/${encodeURIComponent(reportId)}`),
   runBenchmark: (seed = 202701) =>
     request<BenchmarkReport>("/benchmarks/run", {
       method: "POST",

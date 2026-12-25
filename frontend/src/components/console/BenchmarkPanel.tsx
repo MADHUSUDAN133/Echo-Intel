@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Play, RefreshCw } from "lucide-react";
+import { Download, Play, RefreshCw } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -61,6 +61,16 @@ export const BenchmarkPanel: React.FC = () => {
   };
 
   const active = reports.find((r) => r.report_id === selectedReportId) ?? reports[0];
+
+  const handleDownloadReport = (report: BenchmarkReport) => {
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${report.report_id}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-4">
@@ -155,9 +165,15 @@ export const BenchmarkPanel: React.FC = () => {
           <Panel
             header={`Measured Baseline Comparison · ${active.report_id}`}
             actions={
-              <span className="font-mono-data text-[11px] text-text-muted">
-                Seed {active.seed} · {new Date(active.generated_at).toLocaleString()}
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono-data text-[11px] text-text-muted">
+                  Seed {active.seed} · {new Date(active.generated_at).toLocaleString()}
+                </span>
+                <Button variant="secondary" size="sm" onClick={() => handleDownloadReport(active)}>
+                  <Download className="h-3.5 w-3.5" />
+                  Download Report JSON
+                </Button>
+              </div>
             }
           >
             <div className="overflow-x-auto">
