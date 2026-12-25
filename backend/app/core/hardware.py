@@ -83,12 +83,19 @@ class HardwareManager:
         elif settings.ml_device == "auto" and gpu_available:
             resolved_device = "cuda"
 
+        vram_headroom_mb: Optional[int] = (
+            max(0, vram_total_mb - (vram_allocated_mb or 0))
+            if vram_total_mb is not None
+            else None
+        )
+
         return {
             "torch_version": torch_version,
             "gpu_available": gpu_available,
             "gpu_name": gpu_name,
             "vram_total_mb": vram_total_mb,
             "vram_allocated_mb": vram_allocated_mb,
+            "vram_headroom_mb": vram_headroom_mb,
             "active_device": resolved_device,
             "max_gpu_concurrency": settings.max_gpu_concurrency,
             "offline_mode": settings.offline_mode,
@@ -131,6 +138,27 @@ class HardwareManager:
                     entry.backend = "deterministic-fallback"
                     entry.error = str(exc)
                 return None
+
+    def unload_model(self, key: str) -> bool:
+        """Evict a lazy-loaded model from memory and reclaim GPU cache safely."""
+        with self._lock:
+            existed = key in self._models
+            self._models.pop(key, None)
+            entry = self._statuses.get(key)
+            if entry:
+                entry.loaded = False
+                entry.device = "cpu"
+                entry.backend = "heuristic-fallback"
+
+        if existed:
+            try:
+                import torch  # type: ignore
+
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+        return existed
 
     def acquire_gpu(self):
         """Return context semaphore bounding concurrent GPU inference."""
