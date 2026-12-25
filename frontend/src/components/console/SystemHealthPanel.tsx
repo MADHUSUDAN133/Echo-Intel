@@ -3,6 +3,7 @@ import { Cpu, Database, HardDrive, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { MetricTile } from "@/components/ui/MetricTile";
 import { Panel } from "@/components/ui/Panel";
 import { echoApi } from "@/services/api";
@@ -13,9 +14,11 @@ export const SystemHealthPanel: React.FC = () => {
   const [models, setModels] = useState<ModelStatusItem[]>([]);
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
       const [h, m, met] = await Promise.all([
         echoApi.getHealth(),
@@ -25,6 +28,8 @@ export const SystemHealthPanel: React.FC = () => {
       setHealth(h);
       setModels(m.models);
       setMetrics(met);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to inspect backend system health");
     } finally {
       setLoading(false);
     }
@@ -34,13 +39,29 @@ export const SystemHealthPanel: React.FC = () => {
     load();
   }, []);
 
-  if (loading || !health) {
+  if (loading) {
     return (
       <Panel>
         <div className="py-8 text-center font-mono-data text-xs text-text-muted">
           Checking backend services, database, and GPU/CPU compute profile...
         </div>
       </Panel>
+    );
+  }
+
+  if (error || !health) {
+    return (
+      <EmptyState
+        variant="error"
+        title="SYSTEM HEALTH CHECK FAILED"
+        description={error ?? "Backend health response unavailable."}
+        action={
+          <Button variant="secondary" size="sm" onClick={load}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry Health Check
+          </Button>
+        }
+      />
     );
   }
 
@@ -71,7 +92,11 @@ export const SystemHealthPanel: React.FC = () => {
         <MetricTile
           label="VRAM Budget"
           value={health.compute.vram_total_mb ? `${health.compute.vram_total_mb} MiB` : "N/A"}
-          detail={`Concurrency cap: ${health.compute.max_gpu_concurrency}`}
+          detail={
+            health.compute.vram_headroom_mb != null
+              ? `Headroom: ${health.compute.vram_headroom_mb} MiB · Cap: ${health.compute.max_gpu_concurrency}`
+              : `Concurrency cap: ${health.compute.max_gpu_concurrency}`
+          }
         />
         <MetricTile
           label="Processing Failures"

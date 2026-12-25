@@ -281,6 +281,7 @@ export interface SystemHealth {
     gpu_name: string | null;
     vram_total_mb: number | null;
     vram_allocated_mb: number | null;
+    vram_headroom_mb?: number | null;
     active_device: string;
     max_gpu_concurrency: number;
     offline_mode: boolean;
