@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -41,6 +42,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_process_time_header(request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+    response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
+    return response
 
 app.include_router(feeds.router, prefix=settings.api_prefix)
 app.include_router(investigations.router, prefix=settings.api_prefix)
