@@ -57,49 +57,61 @@ export const OverviewAnalytics: React.FC<OverviewAnalyticsProps> = ({
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel header="FEED CHANNEL COVERAGE & PROCESSING TELEMETRY">
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={channelData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#262626" />
-                <XAxis dataKey="channel" stroke="#d4d4d4" fontSize={11} />
-                <YAxis stroke="#d4d4d4" fontSize={11} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0a0a0a",
-                    border: "1px solid #454545",
-                    fontSize: "12px",
-                    color: "#ffffff",
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="total" name="INGESTED EVENTS" fill="#22d3ee" />
-                <Bar dataKey="completed" name="INVESTIGATED" fill="#10b981" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {events.length === 0 ? (
+            <div className="flex h-60 items-center justify-center text-xs text-text-muted">
+              No feed events yet. Simulate synthetic feeds to populate channel charts.
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={channelData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#262626" />
+                  <XAxis dataKey="channel" stroke="#d4d4d4" fontSize={11} />
+                  <YAxis stroke="#d4d4d4" fontSize={11} allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#0a0a0a",
+                      border: "1px solid #454545",
+                      fontSize: "12px",
+                      color: "#ffffff",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <Bar dataKey="total" name="INGESTED EVENTS" fill="#22d3ee" />
+                  <Bar dataKey="completed" name="INVESTIGATED" fill="#10b981" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </Panel>
 
         <Panel header="INCIDENT PRIORITY VS. EXPLICIT UNCERTAINTY (%)">
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={incidentRiskData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#262626" />
-                <XAxis dataKey="code" stroke="#d4d4d4" fontSize={11} />
-                <YAxis stroke="#d4d4d4" fontSize={11} domain={[0, 100]} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0a0a0a",
-                    border: "1px solid #454545",
-                    fontSize: "12px",
-                    color: "#ffffff",
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="priority" name="PRIORITY (%)" fill="#ef4444" />
-                <Bar dataKey="uncertainty" name="UNCERTAINTY (%)" fill="#f59e0b" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {incidents.length === 0 ? (
+            <div className="flex h-60 items-center justify-center text-xs text-text-muted">
+              No reconstructed incidents yet. Run an investigation to view risk bars.
+            </div>
+          ) : (
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={incidentRiskData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#262626" />
+                  <XAxis dataKey="code" stroke="#d4d4d4" fontSize={11} />
+                  <YAxis stroke="#d4d4d4" fontSize={11} domain={[0, 100]} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#0a0a0a",
+                      border: "1px solid #454545",
+                      fontSize: "12px",
+                      color: "#ffffff",
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "11px" }} />
+                  <Bar dataKey="priority" name="PRIORITY (%)" fill="#ef4444" />
+                  <Bar dataKey="uncertainty" name="UNCERTAINTY (%)" fill="#f59e0b" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </Panel>
       </div>
 
