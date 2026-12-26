@@ -202,3 +202,28 @@ def compare_claims(claim_a: Dict[str, Any], claim_b: Dict[str, Any]) -> Dict[str
         "mutation_severity": severity,
         "explanation": explanation,
     }
+
+
+def summarize_claim_mutations(claims: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Compare ordered claims sequentially and summarize mutation severity counts."""
+    severity_counts = {"high": 0, "moderate": 0, "low": 0, "none": 0}
+    transitions: List[Dict[str, Any]] = []
+    for idx in range(1, len(claims)):
+        diff = compare_claims(claims[idx - 1], claims[idx])
+        sev = diff["mutation_severity"]
+        severity_counts[sev if sev in severity_counts else "none"] += 1
+        transitions.append(
+            {
+                "from_index": idx - 1,
+                "to_index": idx,
+                "mutation_severity": sev,
+                "changed_fields": list(diff["changed_fields"].keys()),
+                "semantic_similarity": diff["semantic_similarity"],
+            }
+        )
+    return {
+        "total_claims": len(claims),
+        "comparisons_made": len(transitions),
+        "severity_counts": severity_counts,
+        "transitions": transitions,
+    }
