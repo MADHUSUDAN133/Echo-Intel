@@ -3,12 +3,20 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BenchmarkPanel } from "@/components/console/BenchmarkPanel";
+import { OverviewAnalytics } from "@/components/console/OverviewAnalytics";
 import { SystemHealthPanel } from "@/components/console/SystemHealthPanel";
 import { HeroInvestigationViz } from "@/components/landing/HeroInvestigationViz";
 import { EvidenceGraphCanvas } from "@/features/graph/EvidenceGraphCanvas";
 import { TimeMachineTimeline } from "@/features/timeline/TimeMachineTimeline";
+import { InvestigationTraceView } from "@/features/trace/InvestigationTraceView";
 import { VerdictSummaryPanel } from "@/features/verdict/VerdictSummaryPanel";
-import { SHOWCASE_GRAPH, SHOWCASE_TIMELINE, SHOWCASE_VERDICT } from "@/data/syntheticShowcase";
+import {
+  SHOWCASE_GRAPH,
+  SHOWCASE_TIMELINE,
+  SHOWCASE_TRACE,
+  SHOWCASE_VERDICT,
+} from "@/data/syntheticShowcase";
+import { PlatformShell } from "@/layouts/PlatformShell";
 import { LandingPage } from "@/pages/LandingPage";
 import { echoApi } from "@/services/api";
 
@@ -106,5 +114,32 @@ describe("ECHOINTEL UI components", () => {
     render(<BenchmarkPanel />);
     expect(await screen.findByText(/Measured Baseline Comparison · bench-202701-test/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Download Report JSON/i })).toBeInTheDocument();
+  });
+
+  it("shows empty state message in OverviewAnalytics when no events are ingested", () => {
+    render(<OverviewAnalytics events={[]} incidents={[]} />);
+    expect(screen.getByText(/No feed events yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No reconstructed incidents yet/i)).toBeInTheDocument();
+  });
+
+  it("filters InvestigationTraceView steps to evidence-generating actions", () => {
+    render(<InvestigationTraceView actions={SHOWCASE_TRACE} />);
+    expect(screen.getByText(/Total cost/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /With Evidence/i }));
+    expect(screen.getByText(/traced step\(s\)/i)).toBeInTheDocument();
+  });
+
+  it("closes the PlatformShell feature menu when Escape key is pressed", () => {
+    render(
+      <MemoryRouter>
+        <PlatformShell>
+          <div>Page Content</div>
+        </PlatformShell>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Open feature sidebar/i }));
+    expect(screen.getByText(/PLATFORM FEATURES/i)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByText(/PLATFORM FEATURES/i)).toBeNull();
   });
 });
