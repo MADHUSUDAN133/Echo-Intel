@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { InvestigationAction } from "@/types/echointel";
+
+type TraceFilter = "ALL" | "WITH_EVIDENCE" | "COMPLETED";
 
 interface InvestigationTraceViewProps {
   actions: InvestigationAction[];
@@ -11,6 +13,26 @@ interface InvestigationTraceViewProps {
 
 export const InvestigationTraceView: React.FC<InvestigationTraceViewProps> = ({ actions }) => {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [filterMode, setFilterMode] = useState<TraceFilter>("ALL");
+
+  const filteredActions = useMemo(() => {
+    if (filterMode === "WITH_EVIDENCE") {
+      return actions.filter((a) => a.evidence_generated_count > 0);
+    }
+    if (filterMode === "COMPLETED") {
+      return actions.filter((a) => a.execution_status === "completed");
+    }
+    return actions;
+  }, [actions, filterMode]);
+
+  const totalCost = useMemo(
+    () => actions.reduce((sum, a) => sum + a.action_cost, 0),
+    [actions]
+  );
+  const totalDurationMs = useMemo(
+    () => actions.reduce((sum, a) => sum + a.duration_ms, 0),
+    [actions]
+  );
 
   const toggleOne = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -32,10 +54,35 @@ export const InvestigationTraceView: React.FC<InvestigationTraceViewProps> = ({ 
     <div className="space-y-3">
       {actions.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-text-secondary">
-            {actions.length} traced step(s) executed by LangGraph
-          </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary">
+            <span>
+              {filteredActions.length} of {actions.length} traced step(s)
+            </span>
+            <span className="font-mono-data text-[11px] text-[#22d3ee]">
+              Total cost {totalCost.toFixed(1)} · {totalDurationMs.toFixed(1)} ms
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: "ALL", label: "All Steps" },
+                { id: "WITH_EVIDENCE", label: "With Evidence" },
+                { id: "COMPLETED", label: "Completed" },
+              ] as const
+            ).map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setFilterMode(btn.id)}
+                className={`rounded border px-2 py-1 text-[11px] font-bold uppercase ${
+                  filterMode === btn.id
+                    ? "border-[#dc2626] bg-[#dc2626] text-white"
+                    : "border-border-subtle text-text-muted hover:text-white"
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
             <Button variant="ghost" size="sm" onClick={expandAll}>
               <ChevronsUpDown className="h-3.5 w-3.5" />
               Expand All
@@ -49,7 +96,7 @@ export const InvestigationTraceView: React.FC<InvestigationTraceViewProps> = ({ 
       )}
 
       <div className="space-y-2">
-        {actions.map((act) => {
+        {filteredActions.map((act) => {
           const isOpen = !!expandedIds[act.id];
           return (
             <div key={act.id} className="rounded border border-border-subtle bg-bg-secondary">
