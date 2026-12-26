@@ -24,6 +24,11 @@ class LiveConnectionManager:
         async with self._lock:
             self._connections.discard(websocket)
 
+    @property
+    def active_connection_count(self) -> int:
+        """Return count of currently connected WebSocket clients."""
+        return len(self._connections)
+
     async def broadcast(self, payload: Dict[str, Any]) -> None:
         async with self._lock:
             targets = list(self._connections)
