@@ -15,3 +15,6 @@
 5. **Auditable Export & Sandbox Batch Validation**:
    - `OrganizerSandboxAdapter.validate_batch()` validates external JSON events item-by-item while reporting malformed records without failing intact items.
    - `GET /api/incidents/{incident_id}/export` emits a provenance-preserving `echointel.dossier.v1` JSON archive combining timeline observations, claim mutations, graph links, dual verdicts, and human review decisions.
+6. **Live Telemetry & Keyboard Controls**:
+   - Backend HTTP responses include an `X-Process-Time-Ms` timing header alongside active WebSocket client counts (`live_ws_connections`) in `/api/health` and `/api/metrics`.
+   - The landing feature menu supports closing directly with the `Escape` key.
