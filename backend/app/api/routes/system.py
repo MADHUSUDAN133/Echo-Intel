@@ -57,6 +57,7 @@ def system_health(db: Session = Depends(get_db)):
         },
         "compute": hardware_manager.get_compute_profile(),
         "adapters": adapters,
+        "live_ws_connections": ws_manager.active_connection_count,
     }
 
 
@@ -124,6 +125,7 @@ def system_metrics(db: Session = Depends(get_db)):
         "failed_investigations": failed_investigations,
         "pending_reviews": pending_reviews,
         "avg_investigation_latency_ms": avg_latency_ms,
+        "live_ws_connections": ws_manager.active_connection_count,
     }
 
 
